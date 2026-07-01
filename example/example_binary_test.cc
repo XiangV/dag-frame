@@ -1,0 +1,58 @@
+/*
+Copyright 2026 The DagFrame Authors
+
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License.
+You may obtain a copy of the License at
+
+    http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing, software
+distributed under the License is distributed on an "AS IS" BASIS,
+WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+See the License for the specific language governing permissions and
+limitations under the License.
+*/
+
+#include "gtest/gtest.h"
+
+#include "gflags/gflags.h"
+#include "util/job_waiter.h"
+
+#include "example/graph/example_dag_frame.h"
+
+DECLARE_bool(condition);
+
+namespace dag_frame {
+namespace example {
+typedef std::string Request;
+typedef std::string Response;
+TEST(ExampleDagFrameTest, Example) {
+  ExampleDagFrame dag_frame;
+
+  util::FastJobWaiter job_waiter;
+  for (int i = 0; i < 3; ++i) {
+    Request request;
+    Response response;
+    Callback closure = job_waiter.NewJob();
+    int32_t ret = dag_frame.GetDagFrame()->Execute(0, &request, &response, &closure);
+    if (ret != 0)
+      closure();
+    job_waiter.Wait();
+    usleep(100);
+  }
+  FLAGS_condition = true;
+  for (int i = 0; i < 3; ++i) {
+    Request request;
+    Response response;
+    Callback closure = job_waiter.NewJob();
+    int32_t ret = dag_frame.GetDagFrame()->Execute(0, &request, &response, &closure);
+    if (ret != 0)
+      closure();
+    job_waiter.Wait();
+    usleep(100);
+  }
+  usleep(100);
+}
+}  // namespace example
+}  // namespace dag_frame

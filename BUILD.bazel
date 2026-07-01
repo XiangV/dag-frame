@@ -1,0 +1,377 @@
+# DagFrame 主构建文件
+# 支持 C++17 和 C++20 标准
+
+load("@rules_proto//proto:defs.bzl", "proto_library")
+load("@rules_cc//cc:defs.bzl", "cc_proto_library")
+
+package(default_visibility = ["//visibility:public"])
+
+# ========== 工具库 ==========
+cc_library(
+    name = "dag_util",
+    srcs = [
+        "util/thread_pool.cc",
+        "util/timestamp.cc",
+        "util/job_waiter.cc",
+        "util/random.cc",
+        "util/strings.cc",
+    ],
+    hdrs = [
+        "util/timer.h",
+        "util/thread_pool.h",
+        "util/job_waiter.h",
+        "util/random.h",
+        "util/strings.h",
+        "util/timestamp.h",
+    ],
+    deps = [
+        "@com_google_protobuf//:protobuf",
+    ],
+    linkstatic = True,
+)
+
+# ========== Protobuf 生成库 ==========
+proto_library(
+    name = "core_proto",
+    srcs = [
+        "core/dag_schema.proto",
+        "core/node_def.proto",
+    ],
+)
+
+cc_proto_library(
+    name = "core_proto_cc",
+    deps = [":core_proto"],
+)
+
+proto_library(
+    name = "example_component_proto",
+    srcs = ["example/component/example_log.proto"],
+)
+
+cc_proto_library(
+    name = "example_component_proto_cc",
+    deps = [":example_component_proto"],
+)
+
+proto_library(
+    name = "test_component_proto",
+    srcs = ["test/component/example_log.proto"],
+)
+
+cc_proto_library(
+    name = "test_component_proto_cc",
+    deps = [":test_component_proto"],
+)
+
+proto_library(
+    name = "example_service_proto",
+    srcs = ["example/api/example_service.proto"],
+)
+
+cc_proto_library(
+    name = "example_service_proto_cc",
+    deps = [":example_service_proto"],
+)
+
+# ========== 核心库 ==========
+cc_library(
+    name = "dag_core",
+    srcs = [
+        "core/dag_schema_dict.cc",
+        "core/graph.cc",
+        "core/node.cc",
+        "core/node_context.cc",
+        "core/op/op_base.cc",
+    ],
+    hdrs = [
+        "core/rank_list.h",
+        "core/status.h",
+        "core/op/op_manager.h",
+        "core/op/dynamic_creater.h",
+        "core/op/op_base.h",
+        "core/node.h",
+        "core/node_context.h",
+        "core/graph.h",
+        "core/dag_schema_dict.h",
+    ],
+    deps = [
+        ":core_proto_cc",
+        ":dag_util",
+        "@com_github_gflags_gflags//:gflags",
+        "@com_github_google_glog//:glog",
+        "@com_github_intel_tbb//:tbb",
+        "@com_google_protobuf//:protobuf",
+    ],
+    includes = [
+        ".",
+        "bazel-bin",
+    ],
+    linkstatic = True,
+)
+
+# ========== 框架库 ==========
+cc_library(
+    name = "dag_frame",
+    srcs = [
+        "frame/dag_frame.cc",
+    ],
+    hdrs = [
+        "frame/dag_frame.h",
+        "frame/dag_frame_option.h",
+        "frame/dag_component.h",
+    ],
+    deps = [
+        ":dag_core",
+        ":dag_util",
+    ],
+    includes = ["."],
+    linkstatic = True,
+)
+
+# ========== 示例节点库 ==========
+cc_library(
+    name = "example_nodes",
+    srcs = [
+        "example/node/a_node.cc",
+        "example/node/end_node.cc",
+        "example/node/example_async_node.cc",
+        "example/node/example_node.cc",
+        "example/node/f_node.cc",
+    ],
+    hdrs = [
+        "example/node/a_node.h",
+        "example/node/end_node.h",
+        "example/node/example_async_node.h",
+        "example/node/example_node.h",
+        "example/node/f_node.h",
+    ],
+    deps = [
+        ":dag_frame",
+        ":example_service_proto_cc",
+        ":example_component_proto_cc",
+    ],
+    linkstatic = True,
+)
+
+# ========== 示例操作库 ==========
+cc_library(
+    name = "example_ops",
+    srcs = [
+        "example/op/op_example.cc",
+    ],
+    hdrs = [
+        "example/op/op_example.h",
+    ],
+    deps = [
+        ":dag_frame",
+        ":example_service_proto_cc",
+        ":example_component_proto_cc",
+    ],
+    linkstatic = True,
+)
+
+# ========== 示例组件库 ==========
+cc_library(
+    name = "example_components",
+    srcs = [
+        "example/component/exp_flags_example.cc",
+        "example/component/exp_vars_example.cc",
+    ],
+    hdrs = [
+        "example/component/exp_flags_example.h",
+        "example/component/exp_vars_example.h",
+        "example/component/tracker_example.h",
+    ],
+    deps = [
+        ":dag_frame",
+        ":example_component_proto_cc",
+    ],
+    linkstatic = True,
+)
+
+# ========== 测试组件库 ==========
+cc_library(
+    name = "test_components",
+    srcs = [
+        "test/component/exp_flags_example.cc",
+        "test/component/exp_vars_example.cc",
+    ],
+    hdrs = [
+        "test/component/exp_flags_example.h",
+        "test/component/exp_vars_example.h",
+        "test/component/tracker_example.h",
+    ],
+    deps = [
+        ":dag_frame",
+        ":test_component_proto_cc",
+    ],
+    linkstatic = True,
+)
+
+# ========== 示例 DAG Frame 库 ==========
+cc_library(
+    name = "example_dag_frame",
+    srcs = [
+        "example/graph/example_dag_frame.cc",
+    ],
+    hdrs = [
+        "example/graph/example_dag_frame.h",
+    ],
+    deps = [
+        ":dag_frame",
+        ":dag_core",
+        ":dag_util",
+        ":example_nodes",
+        ":example_ops",
+        ":example_components",
+    ],
+    linkstatic = True,
+)
+
+# ========== 测试目标 ==========
+cc_test(
+    name = "thread_pool_test",
+    srcs = ["util/thread_pool_test.cc"],
+    deps = [
+        ":dag_util",
+        "@com_googlesource_code_googletest//:gtest_main",
+    ],
+)
+
+cc_test(
+    name = "dag_core_test",
+    srcs = [
+        "test/core/graph_test.cc",
+        "test/core/node_test.cc",
+        "test/core/node_context_test.cc",
+        "test/core/partition_node_test.cc",
+        "test/core/rank_list_test.cc",
+        "test/core/graph_node_test.cc",
+        "test/core/common_test.cc",
+        "test/core/test_node_def.cc",
+        "test/core/op_test.cc",
+        "test/core/status_test.cc",
+        "test/core/dag_schema_dict_test.cc",
+    ],
+    deps = [
+        ":dag_frame",
+        ":dag_core",
+        ":dag_util",
+        "@com_googlesource_code_googletest//:gtest_main",
+    ],
+)
+
+cc_test(
+    name = "dag_frame_core_test",
+    srcs = [
+        "test/frame/dag_frame_test.cc",
+        "test/frame/dag_component_test.cc",
+    ],
+    deps = [
+        ":dag_frame",
+        ":dag_core",
+        ":dag_util",
+        ":example_components",
+        ":example_component_proto_cc",
+        "@com_googlesource_code_googletest//:gtest_main",
+    ],
+)
+
+cc_test(
+    name = "dag_frame_test",
+    srcs = ["test/dag_frame_test.cc"],
+    deps = [
+        ":dag_frame",
+        ":dag_core",
+        ":dag_util",
+        ":test_components",
+        "@com_googlesource_code_googletest//:gtest_main",
+        "@com_googlesource_code_googletest//:gmock",
+    ],
+)
+
+cc_test(
+    name = "example_binary_test",
+    srcs = ["example/example_binary_test.cc"],
+    deps = [
+        ":example_dag_frame",
+        ":example_components",
+        ":dag_frame",
+        ":dag_core",
+        ":dag_util",
+        "@com_googlesource_code_googletest//:gtest_main",
+        "@com_github_gflags_gflags//:gflags",
+    ],
+)
+
+cc_test(
+    name = "example_dag_frame_test",
+    srcs = ["example/example_dag_frame_test.cc"],
+    deps = [
+        ":dag_frame",
+        ":dag_core",
+        ":dag_util",
+        ":example_nodes",
+        ":example_ops",
+        ":example_dag_frame",
+        ":example_components",
+        "@com_googlesource_code_googletest//:gtest_main",
+        "@com_googlesource_code_googletest//:gmock",
+    ],
+)
+
+# ========== 可执行文件示例 ==========
+# Note: example_binary requires example/example_binary.cc which is not yet available.
+# Uncomment the following once the source file is added:
+# cc_binary(
+#     name = "example_binary",
+#     srcs = ["example/example_binary.cc"],
+#     deps = [
+#         ":example_dag_frame",
+#         ":example_components",
+#         ":dag_frame",
+#         ":dag_core",
+#         ":dag_util",
+#     ],
+# )
+
+# ========== Benchmark 目标 ==========
+cc_binary(
+    name = "binary_tree_benchmark",
+    srcs = [
+        "benchmark/binary_tree_benchmark.cc",
+        "benchmark/benchmark_nodes.cc",
+    ],
+    deps = [
+        ":dag_frame",
+        ":dag_core",
+        ":dag_util",
+        "@com_github_gflags_gflags//:gflags",
+        "@com_github_google_glog//:glog",
+    ],
+)
+
+cc_binary(
+    name = "comprehensive_benchmark",
+    srcs = [
+        "benchmark/comprehensive_benchmark.cc",
+        "benchmark/benchmark_nodes.cc",
+    ],
+    deps = [
+        ":dag_frame",
+        ":dag_core",
+        ":dag_util",
+        "@com_googlesource_code_googletest//:gtest_main",
+        "@com_github_gflags_gflags//:gflags",
+        "@com_github_google_glog//:glog",
+    ],
+)
+
+cc_test(
+    name = "lock_free_queue_test",
+    srcs = ["util/lock_free_queue_test.cc"],
+    deps = [
+        "@com_googlesource_code_googletest//:gtest_main",
+    ],
+)

@@ -1,0 +1,32 @@
+# 使用 WORKSPACE 模式（Bazel 9+ 默认 Bzlmod）
+common --enable_workspace
+common --noenable_bzlmod
+
+# 启用 C++17 标准（默认）
+build --cxxopt=-std=c++17
+build --host_cxxopt=-std=c++17
+
+# 如果需要 C++20，可以使用 --config=c++20
+build:c++20 --cxxopt=-std=c++20
+build:c++20 --host_cxxopt=-std=c++20
+
+# 优化选项
+build --copt=-O3
+
+# 调试选项
+build:debug -c dbg
+build:debug --copt=-g
+
+# 发布选项
+build:release -c opt
+
+# 警告选项
+build --copt=-Wall
+build --copt=-Wextra
+
+# 启用沙盒（提高构建可重复性）
+# build --sandbox_writable_outputs=all
+
+# 测试配置
+test --test_output=errors
+test --jobs=8

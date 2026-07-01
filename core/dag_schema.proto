@@ -1,0 +1,121 @@
+syntax = "proto3";
+
+package dag_frame;
+
+message InputSchema {
+  int32 index = 2;
+  string name = 3;
+  string type = 4;
+  bool is_required = 5;
+}
+message OutputSchema {
+  int32 index = 1;
+  string name = 2;
+  string type = 3;
+}
+
+message ConditionSchema {
+  enum OpType {
+    kOr = 0;
+    kAnd = 1;
+    kNot = 2;
+    kEQ = 3;
+    kNE = 4;
+    kBT = 5;
+    kBE = 6;
+    kLT = 7;
+    kLE = 8;
+    kIn = 9;
+  }
+  OpType op = 1;
+  repeated ConditionSchema conditions = 2;
+  string name = 3;
+  string value = 4;
+  map<string, bool> values_map = 5;
+}
+
+message LoopSchema {
+  enum LoopType {
+    kUnknowLoopType = 0;
+    kFor = 1;
+  }
+  LoopType loop_type  = 1;
+  enum ListType {
+    kUnknowListType = 0;
+    kRankList = 1;
+    kRepeatedPtrField = 2;
+    kStdVector = 3;
+  }
+  ListType list_type  = 2;
+  string list_name = 3;
+  string value = 4;
+}
+
+message ConditionFunctionSchema {
+  // 条件 id， 一组 If,ElseIf,Else 的 id 相同，当 If 满足条件后会跳过 ElseIf,Else
+  int32 id = 1;
+  oneof condition {
+    // 满足条件才会执行 ops
+    ConditionSchema conditions = 2;
+    // 循环语句
+    LoopSchema loop = 3;
+  }
+  // 嵌套的条件算子
+  repeated ConditionFunctionSchema condition_functions = 4;
+  // 算子
+  repeated OpSchema ops = 5;
+}
+
+message ExpSchema {
+ // bts 实验 id
+ int32 exp_id = 1;
+ // bts 实验变量
+ string exp_var = 2;
+ string exp_value = 3;
+}
+
+// 算子配置
+message OpSchema {
+  string name = 1;
+  enum OpType {
+    kUnknowOpType = 0;
+    kChannelOpType = 1;
+    kFilterOpType = 2;
+    kRankOpType = 3;
+    kReRankOpType = 4;
+    kCheckFlowOpType = 5;
+  }
+  OpType op_type = 2;
+  // 算子预期返回值，如果有预期值，需要满足预期值，否则不继续调用其它同类型算子
+  int32 expect_return = 4;
+}
+
+// 函数定义
+message FunctionSchema {
+  repeated OpSchema ops = 1;
+  // function parameters, op_type:op_value_name:op_item_name
+  // op_type
+  //        1 : for
+  //        2 : while
+  //        3 : if
+  // eg: 1:RankList:AdResult
+  //     3:Status:true
+  string function = 2;
+}
+
+// 节点配置
+message NodeSchema {
+  string node_name = 1;
+  // 节点需要执行的函数
+  repeated ConditionFunctionSchema condition_functions = 2;
+}
+
+// 图配置
+message GraphSchema {
+  repeated NodeSchema nodes = 1;
+}
+
+message DagSchema {
+  string namespace = 1;
+  repeated NodeSchema nodes = 2;
+}

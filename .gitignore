@@ -1,0 +1,16 @@
+build
+*.pyc
+*.swp
+
+# Bazel build outputs
+bazel-*
+.bazelcache
+
+# Bazel server
+.bazelversion
+
+# Bazel lock file (not using Bzlmod)
+MODULE.bazel.lock
+
+# Backup files
+*.backup

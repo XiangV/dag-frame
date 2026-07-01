@@ -1,0 +1,11 @@
+syntax = "proto3";
+
+package dag;
+
+message ExampleLog {
+  int32 num = 1;
+  double time = 2;
+  string info = 3;
+  bool flag = 4;
+  int32 test = 5;
+}

@@ -1,0 +1,19 @@
+syntax = "proto2";
+option cc_generic_services = true;
+
+package example.a.b;
+
+message Request {
+  optional string request = 1;
+};
+
+message Response {
+  optional string response = 1;
+};
+
+service ExampleService {
+  rpc Interface(Request) returns (Response);
+  rpc Interface2(Request)
+      returns (Response);
+  rpc Test(Request) returns (Response);
+};

@@ -1,0 +1,350 @@
+namespace: "dag_frame::example::"
+nodes {
+  node_name: "f2"
+  condition_functions {
+    ops {
+      name: "dag_frame::example::ExampleOp1"
+    }
+  }
+}
+nodes {
+  node_name: "op_a"
+  condition_functions {
+    id: 1
+    conditions {
+      op: kEQ
+      name: "EXP_VAR_258_enable_exp"
+      value: "true"
+    }
+    condition_functions {
+      id: 2
+      conditions {
+        conditions {
+          op: kAnd
+          conditions {
+            op: kAnd
+            conditions {
+              op: kEQ
+              name: "slot_id"
+              value: "51"
+            }
+            conditions {
+              op: kEQ
+              name: "bucket_id"
+              value: "1"
+            }
+          }
+          conditions {
+            op: kEQ
+            name: "platform"
+            value: "1"
+          }
+        }
+        conditions {
+          op: kAnd
+          conditions {
+            op: kIn
+            name: "slot_id"
+            values_map {
+              key: "52"
+              value: true
+            }
+            values_map {
+              key: "53"
+              value: true
+            }
+          }
+          conditions {
+            op: kEQ
+            name: "bucket_id"
+            value: "1"
+          }
+        }
+      }
+      ops {
+        name: "dag_frame::example::ExampleOp1"
+      }
+    }
+    condition_functions {
+      id: 2
+      conditions {
+        op: kAnd
+        conditions {
+          op: kEQ
+          name: "slot_id"
+          value: "51"
+        }
+        conditions {
+          op: kEQ
+          name: "bucket_id"
+          value: "2"
+        }
+      }
+      ops {
+        name: "dag_frame::example::ExampleOp2"
+      }
+    }
+    condition_functions {
+      id: 2
+      ops {
+        name: "dag_frame::example::ExampleOp3"
+      }
+    }
+  }
+  condition_functions {
+    id: 3
+    conditions {
+      conditions {
+        op: kAnd
+        conditions {
+          op: kNE
+          name: "EXP_VAR_258_enable_exp"
+          value: "false"
+        }
+        conditions {
+          op: kEQ
+          name: "EXP_VAR_258_int_exp"
+          value: "1"
+        }
+      }
+      conditions {
+        op: kAnd
+        conditions {
+          op: kEQ
+          name: "slot_id"
+          value: "52"
+        }
+        conditions {
+          op: kEQ
+          name: "EXP_VAR_258_int_exp"
+          value: "2"
+        }
+      }
+    }
+    condition_functions {
+      id: 4
+      conditions {
+        conditions {
+          op: kAnd
+          conditions {
+            op: kEQ
+            name: "slot_id"
+            value: "51"
+          }
+          conditions {
+            op: kEQ
+            name: "bucket_id"
+            value: "1"
+          }
+        }
+        conditions {
+          op: kAnd
+          conditions {
+            op: kEQ
+            name: "slot_id"
+            value: "52"
+          }
+          conditions {
+            op: kEQ
+            name: "bucket_id"
+            value: "2"
+          }
+        }
+      }
+      ops {
+        name: "dag_frame::example::ExampleOp4"
+      }
+    }
+    condition_functions {
+      id: 4
+      conditions {
+        op: kAnd
+        conditions {
+          op: kLE
+          name: "slot_id"
+          value: "52"
+        }
+        conditions {
+          op: kLT
+          name: "bucket_id"
+          value: "3"
+        }
+      }
+      ops {
+        name: "dag_frame::example::ExampleOp5"
+      }
+    }
+    condition_functions {
+      id: 4
+      ops {
+        name: "dag_frame::example::ExampleOp6"
+      }
+    }
+  }
+  condition_functions {
+    ops {
+      name: "dag_frame::example::ExampleOp7"
+    }
+    ops {
+      name: "dag_frame::example::ExampleOp8"
+    }
+  }
+  condition_functions {
+    id: 5
+    conditions {
+      op: kNot
+      conditions {
+        op: kAnd
+        conditions {
+          op: kEQ
+          name: "slot_id"
+          value: "30"
+        }
+        conditions {
+          op: kEQ
+          name: "bucket_id"
+          value: "2"
+        }
+      }
+    }
+    ops {
+      name: "dag_frame::example::ExampleOp9"
+    }
+  }
+  condition_functions {
+    id: 6
+    conditions {
+      op: kAnd
+      conditions {
+        op: kEQ
+        name: "loop_time_cut_test"
+        value: "false"
+      }
+      conditions {
+        conditions {
+          op: kAnd
+          conditions {
+            op: kEQ
+            name: "slot_id"
+            value: "51"
+          }
+          conditions {
+            op: kBE
+            name: "bucket_id"
+            value: "1"
+          }
+        }
+        conditions {
+          op: kAnd
+          conditions {
+            op: kEQ
+            name: "slot_id"
+            value: "52"
+          }
+          conditions {
+            op: kBT
+            name: "bucket_id"
+            value: "0"
+          }
+        }
+      }
+    }
+    condition_functions {
+      loop {
+        loop_type: kFor
+        list_type: kRankList
+        list_name: "RankListTestVar"
+        value: "TestVar"
+      }
+      ops {
+        name: "dag_frame::example::ExampleOp10"
+      }
+    }
+    condition_functions {
+      loop {
+        loop_type: kFor
+        list_type: kStdVector
+        list_name: "StdVectorTestVar"
+        value: "TestVar"
+      }
+      ops {
+        name: "dag_frame::example::ExampleOp10"
+      }
+    }
+  }
+  condition_functions {
+    id: 6
+    conditions {
+      op: kEQ
+      name: "loop_time_cut_test"
+      value: "true"
+    }
+    condition_functions {
+      loop {
+        loop_type: kFor
+        list_type: kRankList
+        list_name: "RankListTestVar"
+        value: "TestVar"
+      }
+      ops {
+        name: "dag_frame::example::ExampleOp10"
+      }
+    }
+    condition_functions {
+      loop {
+        loop_type: kFor
+        list_type: kStdVector
+        list_name: "StdVectorTestVar"
+        value: "TestVar"
+      }
+      ops {
+        name: "dag_frame::example::ExampleOp10"
+      }
+    }
+  }
+  condition_functions {
+    id: 6
+    conditions {
+      op: kNot
+      conditions {
+        op: kAnd
+        conditions {
+          op: kEQ
+          name: "slot_id"
+          value: "51"
+        }
+        conditions {
+          op: kEQ
+          name: "bucket_id"
+          value: "2"
+        }
+      }
+    }
+    ops {
+      name: "dag_frame::example::ExampleOp11"
+    }
+  }
+  condition_functions {
+    id: 6
+    ops {
+      name: "dag_frame::example::ExampleOp12"
+    }
+  }
+  condition_functions {
+    ops {
+      name: "dag_frame::example::InitFailedOp"
+    }
+    ops {
+      name: "dag_frame::example::RegistrationRuleFailedOp"
+    }
+    ops {
+      name: "dag_frame::example::ExampleOp13"
+    }
+    ops {
+      name: "dag_frame::example::FailedOp"
+    }
+    ops {
+      name: "dag_frame::example::ExampleOp14"
+    }
+  }
+}
