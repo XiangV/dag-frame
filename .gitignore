@@ -2,6 +2,9 @@ build
 *.pyc
 *.swp
 
+# CMake FetchContent 下载的第三方依赖缓存
+third_party/
+
 # Bazel build outputs
 bazel-*
 .bazelcache
