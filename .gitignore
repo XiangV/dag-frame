@@ -11,9 +11,6 @@ third_party/*-subbuild/
 bazel-*
 .bazelcache
 
-# Bazel server
-.bazelversion
-
 # Bazel lock file (not using Bzlmod)
 MODULE.bazel.lock
 
