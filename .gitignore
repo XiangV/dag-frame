@@ -2,6 +2,11 @@ build
 *.pyc
 *.swp
 
+# CMake FetchContent / Bazel external dependency source and build directories
+third_party/*-src/
+third_party/*-build/
+third_party/*-subbuild/
+
 # Bazel build outputs
 bazel-*
 .bazelcache
@@ -14,3 +19,6 @@ MODULE.bazel.lock
 
 # Backup files
 *.backup
+
+# Qoder session directory
+.qoder/

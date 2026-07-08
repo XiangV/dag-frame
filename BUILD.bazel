@@ -6,6 +6,13 @@ load("@rules_cc//cc:defs.bzl", "cc_proto_library")
 
 package(default_visibility = ["//visibility:public"])
 
+# ========== Base 库（仅头文件）==========
+cc_library(
+    name = "base",
+    hdrs = ["base/callback.h"],
+    strip_include_prefix = "",
+)
+
 # ========== 工具库 ==========
 cc_library(
     name = "dag_util",
@@ -20,13 +27,16 @@ cc_library(
         "util/timer.h",
         "util/thread_pool.h",
         "util/job_waiter.h",
+        "util/lock_free_queue.h",
         "util/random.h",
         "util/strings.h",
         "util/timestamp.h",
     ],
     deps = [
+        ":base",
         "@com_google_protobuf//:protobuf",
     ],
+    strip_include_prefix = "",
     linkstatic = True,
 )
 
@@ -103,11 +113,30 @@ cc_library(
         "@com_github_intel_tbb//:tbb",
         "@com_google_protobuf//:protobuf",
     ],
-    includes = [
-        ".",
-        "bazel-bin",
-    ],
+    strip_include_prefix = "",
+    includes = ["bazel-bin"],
     linkstatic = True,
+)
+
+# ========== Component 头文件库 ==========
+cc_library(
+    name = "component",
+    hdrs = [
+        "component/exp_flags.h",
+        "component/exp_vars.h",
+        "component/logger.h",
+        "component/proto_logger.h",
+        "component/proto_logger_option.h",
+        "component/tracker.h",
+    ],
+    deps = [
+        ":dag_core",
+        ":dag_util",
+        "@com_github_google_glog//:glog",
+        "@com_github_intel_tbb//:tbb",
+        "@com_google_protobuf//:protobuf",
+    ],
+    strip_include_prefix = "",
 )
 
 # ========== 框架库 ==========
@@ -124,8 +153,9 @@ cc_library(
     deps = [
         ":dag_core",
         ":dag_util",
+        ":component",
     ],
-    includes = ["."],
+    strip_include_prefix = "",
     linkstatic = True,
 )
 
@@ -145,12 +175,15 @@ cc_library(
         "example/node/example_async_node.h",
         "example/node/example_node.h",
         "example/node/f_node.h",
+        "example/graph/example_dag_frame.h",
     ],
     deps = [
         ":dag_frame",
         ":example_service_proto_cc",
         ":example_component_proto_cc",
+        ":example_components",
     ],
+    strip_include_prefix = "",
     linkstatic = True,
 )
 
@@ -249,7 +282,9 @@ cc_test(
         "test/core/rank_list_test.cc",
         "test/core/graph_node_test.cc",
         "test/core/common_test.cc",
+        "test/core/common_test.h",
         "test/core/test_node_def.cc",
+        "test/core/test_node_def.h",
         "test/core/op_test.cc",
         "test/core/status_test.cc",
         "test/core/dag_schema_dict_test.cc",
@@ -267,6 +302,7 @@ cc_test(
     srcs = [
         "test/frame/dag_frame_test.cc",
         "test/frame/dag_component_test.cc",
+        "test/test_graph.h",
     ],
     deps = [
         ":dag_frame",
@@ -280,14 +316,17 @@ cc_test(
 
 cc_test(
     name = "dag_frame_test",
-    srcs = ["test/dag_frame_test.cc"],
+    srcs = [
+        "test/dag_frame_test.cc",
+        "test/test_graph.h",
+    ],
     deps = [
         ":dag_frame",
         ":dag_core",
         ":dag_util",
         ":test_components",
+        ":test_component_proto_cc",
         "@com_googlesource_code_googletest//:gtest_main",
-        "@com_googlesource_code_googletest//:gmock",
     ],
 )
 
@@ -301,13 +340,17 @@ cc_test(
         ":dag_core",
         ":dag_util",
         "@com_googlesource_code_googletest//:gtest_main",
-        "@com_github_gflags_gflags//:gflags",
     ],
 )
 
 cc_test(
     name = "example_dag_frame_test",
-    srcs = ["example/example_dag_frame_test.cc"],
+    srcs = [
+        "example/example_dag_frame_test.cc",
+        "example/graph/example_dag_test.h",
+    ],
+    defines = ['EXAMPLE_DAG_SCHEMA_PATH=\\"example/graph/example_dag_schema.txt\\"'],
+    data = ["example/graph/example_dag_schema.txt"],
     deps = [
         ":dag_frame",
         ":dag_core",
@@ -317,7 +360,6 @@ cc_test(
         ":example_dag_frame",
         ":example_components",
         "@com_googlesource_code_googletest//:gtest_main",
-        "@com_googlesource_code_googletest//:gmock",
     ],
 )
 
@@ -337,33 +379,45 @@ cc_test(
 # )
 
 # ========== Benchmark 目标 ==========
-cc_binary(
-    name = "binary_tree_benchmark",
-    srcs = [
-        "benchmark/binary_tree_benchmark.cc",
-        "benchmark/benchmark_nodes.cc",
+cc_library(
+    name = "benchmark_lib",
+    srcs = ["benchmark/benchmark_nodes.cc"],
+    hdrs = [
+        "benchmark/benchmark_nodes.h",
+        "benchmark/benchmark_graphs.h",
+        "benchmark/benchmark_runner.h",
     ],
     deps = [
         ":dag_frame",
         ":dag_core",
         ":dag_util",
-        "@com_github_gflags_gflags//:gflags",
+        "@com_github_google_glog//:glog",
+    ],
+    strip_include_prefix = "",
+    linkstatic = True,
+)
+
+cc_binary(
+    name = "binary_tree_benchmark",
+    srcs = ["benchmark/binary_tree_benchmark.cc"],
+    deps = [
+        ":benchmark_lib",
+        ":dag_frame",
+        ":dag_core",
+        ":dag_util",
         "@com_github_google_glog//:glog",
     ],
 )
 
 cc_binary(
     name = "comprehensive_benchmark",
-    srcs = [
-        "benchmark/comprehensive_benchmark.cc",
-        "benchmark/benchmark_nodes.cc",
-    ],
+    srcs = ["benchmark/comprehensive_benchmark.cc"],
     deps = [
+        ":benchmark_lib",
         ":dag_frame",
         ":dag_core",
         ":dag_util",
         "@com_googlesource_code_googletest//:gtest_main",
-        "@com_github_gflags_gflags//:gflags",
         "@com_github_google_glog//:glog",
     ],
 )
@@ -372,6 +426,7 @@ cc_test(
     name = "lock_free_queue_test",
     srcs = ["util/lock_free_queue_test.cc"],
     deps = [
+        ":dag_util",
         "@com_googlesource_code_googletest//:gtest_main",
     ],
 )

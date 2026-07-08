@@ -1,4 +1,4 @@
-cmake_minimum_required(VERSION 3.10)
+cmake_minimum_required(VERSION 3.14)  # FetchContent_MakeAvailable 需要 3.14+
 project(DagFrame VERSION 1.0.0)
 
 # 1. 启用测试功能 (必须放在项目根目录或测试子目录)
@@ -79,26 +79,50 @@ set(UTIL_SOURCES
 )
 
 # ========== 创建核心库并生成 protobuf 代码 ==========
-add_library(dag_core ${CORE_SOURCES})
-
-# 为 dag_core 生成 protobuf 代码
-protobuf_generate(
-    TARGET dag_core
-    PROTOS
+# 注意：protobuf_generate() 只在 find_package(Protobuf) 或 protobuf 安装后的 config
+# 包中提供；当 protobuf 以源码方式（FetchContent）构建时该函数并不存在。为同时兼容
+# 「系统已安装」和「源码下载」两种模式，这里统一改用 protobuf::protoc + add_custom_command
+# 手动生成（与本文件中其他 .proto 的处理方式一致）。
+file(MAKE_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/core)
+add_custom_command(
+    OUTPUT
+        ${CMAKE_CURRENT_BINARY_DIR}/core/dag_schema.pb.cc
+        ${CMAKE_CURRENT_BINARY_DIR}/core/dag_schema.pb.h
+        ${CMAKE_CURRENT_BINARY_DIR}/core/node_def.pb.cc
+        ${CMAKE_CURRENT_BINARY_DIR}/core/node_def.pb.h
+    COMMAND protobuf::protoc
+    ARGS
+        --cpp_out=${CMAKE_CURRENT_BINARY_DIR}
+        --proto_path=${CMAKE_CURRENT_SOURCE_DIR}
         ${CMAKE_CURRENT_SOURCE_DIR}/core/dag_schema.proto
         ${CMAKE_CURRENT_SOURCE_DIR}/core/node_def.proto
-    IMPORT_DIRS ${CMAKE_CURRENT_SOURCE_DIR}
-    PROTOC_OUT_DIR ${CMAKE_CURRENT_BINARY_DIR}
+    DEPENDS
+        ${CMAKE_CURRENT_SOURCE_DIR}/core/dag_schema.proto
+        ${CMAKE_CURRENT_SOURCE_DIR}/core/node_def.proto
+    COMMENT "Generating C++ code from core proto files"
+    VERBATIM
+)
+
+add_library(dag_core ${CORE_SOURCES}
+    ${CMAKE_CURRENT_BINARY_DIR}/core/dag_schema.pb.cc
+    ${CMAKE_CURRENT_BINARY_DIR}/core/node_def.pb.cc
 )
 
 # ========== 链接库（添加 gflags、glog 和 TBB）==========
+# gflags 仅在实现文件（core/dag_schema_dict.cc 及本项目的 test/benchmark）中使用，不出现在
+# 任何对外头文件里；同时 gflags 的安装会产生「命名空间 + 非命名空间」两个导出集，若把它带入
+# DagFrame 的导出接口，install(EXPORT) 无法确定其导出名而报错。因此用 $<BUILD_INTERFACE:> 限定：
+# 构建树内（本项目的 test/example/benchmark 通过链接 dag_core 透传 gflags 的头文件与链接）可用，
+# 但不进入安装后的导出接口 —— 既修复源码下载模式下的导出问题，又保持项目自身可编译。
+# glog/TBB/protobuf 出现在公共头文件中，保持 PUBLIC（各自只有单一导出集，下游 find_dependency 可解析）。
 target_link_libraries(dag_core
-    dag_util
-    protobuf::libprotobuf
-    ${GFLAGS_TARGET}
-    glog::glog
-    TBB::tbb
-    Threads::Threads
+    PUBLIC
+        dag_util
+        protobuf::libprotobuf
+        glog::glog
+        TBB::tbb
+        Threads::Threads
+        $<BUILD_INTERFACE:${GFLAGS_TARGET}>
 )
 
 target_include_directories(dag_core PUBLIC
@@ -126,6 +150,12 @@ target_include_directories(dag_util PUBLIC
     $<BUILD_INTERFACE:${CMAKE_CURRENT_BINARY_DIR}>
     $<INSTALL_INTERFACE:include/dagframe>
 )
+
+# 将 C++17 作为公共编译特性导出，使下游 find_package(DagFrame) 后无需手动设置标准，
+# 头文件（含 protobuf/abseil）也能以正确的标准编译。
+target_compile_features(dag_core PUBLIC cxx_std_17)
+target_compile_features(dag_frame PUBLIC cxx_std_17)
+target_compile_features(dag_util PUBLIC cxx_std_17)
 
 # 确保输出目录存在
 file(MAKE_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/example/component)
@@ -298,8 +328,7 @@ target_link_libraries(example_binary_test
             dag_core
             dag_util
             GTest::gtest
-            GTest::gtest_main
-            ${GFLAGS_TARGET})
+            GTest::gtest_main)
 
 add_executable(example_dag_frame_test example/example_dag_frame_test.cc)
 target_compile_definitions(example_dag_frame_test PRIVATE
@@ -382,13 +411,13 @@ include_directories(${CMAKE_CURRENT_SOURCE_DIR}/benchmark)
 add_executable(binary_tree_benchmark
     benchmark/binary_tree_benchmark.cc benchmark/benchmark_nodes.cc)
 target_link_libraries(binary_tree_benchmark
-    dag_frame dag_core dag_util ${GFLAGS_TARGET} glog::glog)
+    dag_frame dag_core dag_util glog::glog)
 
 add_executable(comprehensive_benchmark
     benchmark/comprehensive_benchmark.cc benchmark/benchmark_nodes.cc)
 target_link_libraries(comprehensive_benchmark
     dag_frame dag_core dag_util
-    GTest::gtest ${GFLAGS_TARGET} glog::glog)
+    GTest::gtest glog::glog)
 
 # 安装规则
 include(CMakePackageConfigHelpers)
@@ -399,7 +428,10 @@ install(TARGETS dag_core dag_frame dag_util
     RUNTIME DESTINATION bin
 )
 
-install(DIRECTORY component/ core/ frame/ util/
+# 保留 component/ core/ frame/ util/ 子目录层级安装（去掉源目录末尾的 '/'），
+# 使源码中 #include "core/graph.h"、"frame/dag_frame.h" 等在安装后仍可解析
+# （INSTALL_INTERFACE 根为 include/dagframe）。
+install(DIRECTORY base component core frame util
     DESTINATION include/dagframe
     FILES_MATCHING PATTERN "*.h"
 )
