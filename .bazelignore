@@ -1,0 +1,15 @@
+third_party/protobuf-src
+third_party/gflags-src
+third_party/glog-src
+third_party/googletest-src
+third_party/tbb-src
+third_party/gflags-build
+third_party/gflags-subbuild
+third_party/glog-build
+third_party/glog-subbuild
+third_party/googletest-build
+third_party/googletest-subbuild
+third_party/protobuf-build
+third_party/protobuf-subbuild
+third_party/tbb-build
+third_party/tbb-subbuild

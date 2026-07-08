@@ -23,7 +23,7 @@ limitations under the License.
 #include <unordered_set>
 #include <vector>
 
-#include "dag_schema.pb.h"
+#include "core/dag_schema.pb.h"
 
 namespace dag_frame {
 

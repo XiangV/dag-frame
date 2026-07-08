@@ -6,6 +6,10 @@ common --noenable_bzlmod
 build --cxxopt=-std=c++17
 build --host_cxxopt=-std=c++17
 
+# macOS 部署目标（TBB 等库需要 10.15+ 的对齐内存分配支持）
+build --macos_minimum_os=10.15
+build --host_macos_minimum_os=10.15
+
 # 如果需要 C++20，可以使用 --config=c++20
 build:c++20 --cxxopt=-std=c++20
 build:c++20 --host_cxxopt=-std=c++20
